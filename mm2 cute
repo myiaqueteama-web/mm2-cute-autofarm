@@ -1,0 +1,218 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
+
+-- CONFIGURAÇÕES
+local flySpeed = 80 -- Velocidade inicial de voo, pode ser alterada pela UI
+local immortalHealth = 0.1 -- Vida mínima quando acertado pelo murder
+local healthRegenRate = 0.05 -- Quanto de vida é recuperado a cada segundo
+
+-- UI Loader My Melody
+local function showLoader()
+    local scr = Instance.new("ScreenGui", game.CoreGui)
+    scr.Name = "MyMelodyLoader"
+    local frame = Instance.new("Frame", scr)
+    frame.Size = UDim2.new(0.35,0,0.2,0)
+    frame.Position = UDim2.new(0.325,0,0.4,0)
+    frame.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+    frame.BorderSizePixel = 0
+    frame.BackgroundTransparency = 0
+    frame.ClipsDescendants = true
+
+    local img = Instance.new("ImageLabel", frame)
+    img.Size = UDim2.new(0.2,0,0.8,0)
+    img.Position = UDim2.new(0.05,0,0.1,0)
+    img.Image = "rbxassetid://13561711709" -- My Melody render (coloque outro asset id se quiser)
+    img.BackgroundTransparency = 1
+
+    local lbl = Instance.new("TextLabel", frame)
+    lbl.Size = UDim2.new(0.7,0,0.6,0)
+    lbl.Position = UDim2.new(0.3,0,0.2,0)
+    lbl.Text = "Carregando funções fofinhas...\nBy My Melody 💖"
+    lbl.TextColor3 = Color3.fromRGB(255, 105, 180)
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 25
+    lbl.BackgroundTransparency = 1
+
+    -- Loader bar
+    local loaderBar = Instance.new("Frame", frame)
+    loaderBar.Size = UDim2.new(0.7,0,0.12,0)
+    loaderBar.Position = UDim2.new(0.3,0,0.8,0)
+    loaderBar.BackgroundColor3 = Color3.fromRGB(255, 240, 245)
+    loaderBar.BorderSizePixel = 0
+
+    local fill = Instance.new("Frame", loaderBar)
+    fill.BackgroundColor3 = Color3.fromRGB(255, 105, 180)
+    fill.BorderSizePixel = 0
+    fill.Size = UDim2.new(0,0,1,0)
+
+    TweenService:Create(fill, TweenInfo.new(2, Enum.EasingStyle.Sine), {Size = UDim2.new(1,0,1,0)}):Play()
+    wait(2)
+    scr:Destroy()
+end
+
+-- UI Funções My Melody
+local function buildMyMelodyUI()
+    local scr = Instance.new("ScreenGui", game.CoreGui)
+    scr.Name = "MyMelodyUI"
+    local bg = Instance.new("Frame", scr)
+    bg.Size = UDim2.new(0.22,0,0.5,0)
+    bg.Position = UDim2.new(0.02,0,0.22,0)
+    bg.BackgroundColor3 = Color3.fromRGB(255, 228, 240)
+    bg.BorderSizePixel = 4
+    bg.BorderColor3 = Color3.fromRGB(255, 182, 193)
+    bg.BackgroundTransparency = 0.1
+
+    local logo = Instance.new("ImageLabel", bg)
+    logo.BackgroundTransparency = 1
+    logo.Size = UDim2.new(0.4,0,0.2,0)
+    logo.Position = UDim2.new(0.3,0,-0.15,0)
+    logo.Image = "rbxassetid://13561711709"
+
+    local title = Instance.new("TextLabel", bg)
+    title.Size = UDim2.new(1,0,0.15,0)
+    title.Position = UDim2.new(0,0,0,0)
+    title.Text = "My Melody MM2 Funções"
+    title.TextColor3 = Color3.fromRGB(255, 105, 180)
+    title.Font = Enum.Font.GothamBold
+    title.TextScaled = true
+    title.BackgroundTransparency = 1
+
+    -- Velocidade
+    local speedLbl = Instance.new("TextLabel", bg)
+    speedLbl.Size = UDim2.new(0.8,0,0.08,0)
+    speedLbl.Position = UDim2.new(0.1,0,0.2,0)
+    speedLbl.BackgroundTransparency = 1
+    speedLbl.Text = "Velocidade de Voo: "..tostring(flySpeed)
+    speedLbl.Font = Enum.Font.Gotham
+    speedLbl.TextColor3 = Color3.fromRGB(255, 105, 180)
+    speedLbl.TextScaled = true
+
+    local speedBar = Instance.new("TextButton", bg)
+    speedBar.Size = UDim2.new(0.8,0,0.08,0)
+    speedBar.Position = UDim2.new(0.1,0,0.29,0)
+    speedBar.Text = "Aumentar (+10) / Diminuir (-10)"
+    speedBar.Font = Enum.Font.Gotham
+    speedBar.TextColor3 = Color3.fromRGB(255, 182, 193)
+    speedBar.BackgroundColor3 = Color3.fromRGB(255, 240, 245)
+    speedBar.TextScaled = true
+
+    speedBar.MouseButton1Click:Connect(function()
+        flySpeed = flySpeed + 10
+        if flySpeed > 300 then flySpeed = 80 end
+        speedLbl.Text = "Velocidade de Voo: "..tostring(flySpeed)
+    end)
+
+    -- Botão Fling Murder
+    local flingBtn = Instance.new("TextButton", bg)
+    flingBtn.Size = UDim2.new(0.8,0,0.12,0)
+    flingBtn.Position = UDim2.new(0.1,0,0.43,0)
+    flingBtn.Text = "FLING MURDER"
+    flingBtn.Font = Enum.Font.GothamBlack
+    flingBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    flingBtn.BackgroundColor3 = Color3.fromRGB(255, 105, 180)
+    flingBtn.TextScaled = true
+
+    flingBtn.MouseButton1Click:Connect(function()
+        showLoader() -- Loader fofo antes
+        flingMurder()
+    end)
+end
+
+-- Função FLING MURDER
+function flingMurder()
+    local murder = nil
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("Knife") then
+            murder = plr
+            break
+        end
+    end
+    if murder and murder.Character and murder.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = murder.Character.HumanoidRootPart
+        hrp.Anchored = false
+        hrp.Velocity = Vector3.new(0,250,0)
+        wait(0.1)
+        hrp.Velocity = Vector3.new(0,999,0)
+    end
+end
+
+-- Função de "imortalidade" e invisibilidade
+function setupImmortality()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    hum.HealthChanged:Connect(function(health)
+        if health < 1 then
+            hum.Health = immortalHealth
+            -- Invisível para o murder (desativa colisor e transparência)
+            for _,p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Knife") then
+                    for _,part in ipairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.Transparency = 1
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    -- Regen
+    RunService.RenderStepped:Connect(function()
+        if hum.Health < 100 then
+            hum.Health = math.min(hum.Health + healthRegenRate, 100)
+        end
+    end)
+end
+
+-- Função de autofarm: voa até a moeda mais próxima, atravessando tudo
+function startAutofarm()
+    local flying = false
+    local function getNearestCoin()
+        local coins = Workspace:FindFirstChild("Collectibles")
+        local minDist, target = math.huge, nil
+        if coins then
+            for _,coin in ipairs(coins:GetChildren()) do
+                if coin:IsA("BasePart") and coin.Transparency < 1 then
+                    local dist = (LocalPlayer.Character.HumanoidRootPart.Position - coin.Position).Magnitude
+                    if dist < minDist then
+                        minDist = dist
+                        target = coin
+                    end
+                end
+            end
+        end
+        return target
+    end
+
+    RunService.RenderStepped:Connect(function()
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local coin = getNearestCoin()
+            if coin then
+                -- Noclip on
+                for _,part in ipairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+                local hrp = char.HumanoidRootPart
+                local direction = (coin.Position - hrp.Position).Unit
+                hrp.Velocity = direction * flySpeed
+            else
+                -- Stop flying when no coin
+                char.HumanoidRootPart.Velocity = Vector3.new()
+            end
+        end
+    end)
+end
+
+-- Inicialização
+showLoader()
+buildMyMelodyUI()
+setupImmortality()
+startAutofarm()
